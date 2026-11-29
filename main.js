@@ -338,7 +338,7 @@ clickButton(clicksToRun);
 totalClicksFired += clicksToRun;
 }
 }, 4);
-console.log(Autoclicker ON (${safeCps} CPS));
+console.log(`Autoclicker ON (${safeCps} CPS)`);
 }
 function stopAutoclicker() {
 autoclick = false;
