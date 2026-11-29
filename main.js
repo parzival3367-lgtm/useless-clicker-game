@@ -114,9 +114,12 @@ let isShowingPopup = false;
 function clickButton() {
   clicks++;
   cps++;
+}
+
+// Smoothly updates the on-screen counter at your monitor's refresh rate
+function renderClicks() {
   clickCounter.textContent = clicks;
-  checkAchievements();
-  saveUserStats();
+  requestAnimationFrame(renderClicks);
 }
 
 function updateBestCpsUI() {
@@ -200,16 +203,19 @@ const CPSLoop = setInterval(() => {
     bestCps = cps;
     bestCpsMult = 1;
     updateBestCpsUI();
-    saveUserStats();
   } else if (cps === bestCps && cps !== 0) {
     bestCpsMult++;
     updateBestCpsUI();
-    saveUserStats();
   }
 
   checkAchievements();
+  saveUserStats(); // Saves once per second instead of 25,000 times per second
   cps = 0;
 }, 1000);
+
+// Ensure progress is saved if the user closes or refreshes the tab mid-second
+window.addEventListener('beforeunload', saveUserStats);
+
 
 function submitUsername() {
   const inputVal = usernameInput.value.trim();
@@ -325,27 +331,27 @@ function startAutoclicker(clicksPerSecond) {
   const safeCps = Math.min(Math.max(clicksPerSecond, 1), MAX_CPS);
 
   autoclick = true;
-
-  const maxTicksPerSecond = 250;
-  const ticksPerSecond = Math.min(safeCps, maxTicksPerSecond);
-  const intervalMs = 1000 / ticksPerSecond;
-
-  const clicksPerTick = safeCps / ticksPerSecond;
+  let lastTime = performance.now();
   let clickBank = 0;
 
   intervalId = setInterval(() => {
-    clickBank += clicksPerTick;
+    const now = performance.now();
+    // Measure exact seconds passed since the last tick (capped at 0.1s to prevent freeze spikes)
+    const elapsedSeconds = Math.min((now - lastTime) / 1000, 0.1);
+    lastTime = now;
+
+    // Add clicks proportional to actual time elapsed
+    clickBank += safeCps * elapsedSeconds;
     const clicksToRun = Math.floor(clickBank);
     clickBank -= clicksToRun;
 
     for (let i = 0; i < clicksToRun; i++) {
       clickButton();
     }
-  }, intervalMs);
+  }, 4);
 
   console.log(`Autoclicker ON (${safeCps} CPS)`);
 }
-
 
 function stopAutoclicker() {
   autoclick = false;
