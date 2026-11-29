@@ -278,25 +278,23 @@ function SAP(ID) {
   return `Achieved: ${achName} - ${achText}`;
 }
 
-//PLS DONT READ OR HACK
+// Unified pool: uppercase, lowercase, numbers, and standard punctuation
+const CHARSET =
+  "ABCDEFGHIJKLMNOPQRSTUVWXYZ" +
+  "abcdefghijklmnopqrstuvwxyz" +
+  "0123456789" +
+  "!@#$%^&*()_+-=[]{}|;':\",./<>?`~";
+
 function shiftChar(char, shift) {
-  const ranges = [
-    { start: 65, length: 26 }, // 'A'-'Z'
-    { start: 97, length: 26 }, // 'a'-'z'
-    { start: 48, length: 10 }, // '0'-'9'
-  ];
+  const index = CHARSET.indexOf(char);
+  
+  // Leave characters not in the set (like spaces or newlines) unchanged
+  if (index === -1) return char;
 
-  const code = char.charCodeAt(0);
-
-  for (const { start, length } of ranges) {
-    if (code >= start && code < start + length) {
-      const offset = code - start;
-      const shifted = (((offset + shift) % length) + length) % length;
-      return String.fromCharCode(start + shifted);
-    }
-  }
-
-  return char;
+  const length = CHARSET.length;
+  const shifted = (((index + shift) % length) + length) % length;
+  
+  return CHARSET[shifted];
 }
 
 function encrypt(text, shift = SHIFT) {
