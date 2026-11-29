@@ -4,6 +4,12 @@ const achievements = {
     text: 'Click 1 time.',
     achieved: false,
   },
+  2: {
+    name: 'speed racer',
+    text: 'Have a best of at least 10 CPS',
+    achieved: false,
+  },
+  
   // Example of adding more:
   // 2: { name: 'Speedster', text: 'Reach 10 CPS.', achieved: false },
 };
@@ -195,6 +201,9 @@ function unlockAchievement(id) {
 function checkAchievements() {
   if (clicks >= 1) {
     unlockAchievement(1);
+  }
+  if (CPS === >=10){
+    unlockAchievment(2);
   }
 }
 
