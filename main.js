@@ -1,9 +1,9 @@
 let achievments = {
-    1 {
+    1: {
         name: "click",
         text: "Click 1 time.",
         achieved: false,
-    }
+    },
 }
 
 const clickCounter = document.getElementById("clicks");
