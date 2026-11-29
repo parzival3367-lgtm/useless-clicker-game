@@ -321,12 +321,31 @@ const cpsInput = document.getElementById('cps-input');
 const cancelBtn = document.getElementById('cancel-btn');
 
 function startAutoclicker(clicksPerSecond) {
+  const MAX_CPS = 25000;
+  const safeCps = Math.min(Math.max(clicksPerSecond, 1), MAX_CPS);
+
   autoclick = true;
+
+  const maxTicksPerSecond = 250;
+  const ticksPerSecond = Math.min(safeCps, maxTicksPerSecond);
+  const intervalMs = 1000 / ticksPerSecond;
+
+  const clicksPerTick = safeCps / ticksPerSecond;
+  let clickBank = 0;
+
   intervalId = setInterval(() => {
-    clickButton();
-  }, 1000 / clicksPerSecond);
-  console.log(`Autoclicker ON (${clicksPerSecond} CPS)`);
+    clickBank += clicksPerTick;
+    const clicksToRun = Math.floor(clickBank);
+    clickBank -= clicksToRun;
+
+    for (let i = 0; i < clicksToRun; i++) {
+      clickButton();
+    }
+  }, intervalMs);
+
+  console.log(`Autoclicker ON (${safeCps} CPS)`);
 }
+
 
 function stopAutoclicker() {
   autoclick = false;
