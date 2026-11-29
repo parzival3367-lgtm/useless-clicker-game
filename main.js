@@ -50,7 +50,7 @@ function saveUserStats() {
       .filter((id) => achievments[id].achieved)
       .map(Number);
 
-    userStats[username] = { bestCps, bestCpsMult, achievedIds };
+    userStats[username] = { bestCps, bestCpsMult, achievedIds, clicks };
     localStorage.setItem('userStats', JSON.stringify(userStats));
   }
 }
@@ -63,7 +63,7 @@ function loadUserStats(name) {
   if (name && userStats[name]) {
     bestCps = userStats[name].bestCps || 0;
     bestCpsMult = userStats[name].bestCpsMult || 1;
-
+    clicks = userStats[name].clicks || 0;
     const savedIds = userStats[name].achievedIds || [];
     savedIds.forEach((id) => {
       if (achievments[id]) {
