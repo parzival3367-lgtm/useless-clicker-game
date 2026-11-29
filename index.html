@@ -19,28 +19,6 @@
       <input type="text" id="username" name="username" list="saved-usernames" required autocomplete="username" />  
       <datalist id="saved-usernames"></datalist>
     </div>
-    <button id="openBtn">Open Modal</button>
-
-<dialog id="myDialog">
-  <h2>Confirm Action</h2>
-  <p>Are you sure you want to proceed?</p>
-  <button id="closeBtn">Close</button>
-</dialog>
-
-<script>
-  const dialog = document.getElementById("myDialog");
-  const openBtn = document.getElementById("openBtn");
-  const closeBtn = document.getElementById("closeBtn");
-
-  openBtn.addEventListener("click", () => {
-    dialog.showModal(); 
-  });
-
-  closeBtn.addEventListener("click", () => {
-    dialog.close(); 
-  });
-</script>
-
     <script src="main.js"></script> 
   </body>
 </html>
