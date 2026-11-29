@@ -62,6 +62,11 @@ const bestCpsDisplay = document.getElementById('bestCPS');
 const usernameInput = document.getElementById('username');
 const usernameSpan = document.getElementById('username-span');
 const datalist = document.getElementById('saved-usernames');
+const CHARSET =
+  "ABCDEFGHIJKLMNOPQRSTUVWXYZ" +
+  "abcdefghijklmnopqrstuvwxyz" +
+  "0123456789" +
+  "!@#$%^&*()_+-=[]{}|;':\",./<>?`~";
 
 // Stores users as: { Username: { bestCps: 10, bestCpsMult: 2, achievedIds: [1] } }
 const rawStats = localStorage.getItem('userStats');
@@ -243,7 +248,7 @@ function checkAchievements() {
   if (clicks >= 1) {
     unlockAchievement(1);
   }
-  if (CPS >=10){
+  if (cps >=10){
     unlockAchievement(2);
   }
   if (clicks >= 100){
@@ -258,7 +263,7 @@ function checkAchievements() {
   if (cps >= 20){
     unlockAchievement(6);
   }
-  if (CPS >= 200){
+  if (cps >= 200){
     unlockAchievement(7);
   }
   if (clicks >= 10000){
@@ -277,13 +282,6 @@ function SAP(ID) {
   const achText = achievements[ID].text;
   return `Achieved: ${achName} - ${achText}`;
 }
-
-// Unified pool: uppercase, lowercase, numbers, and standard punctuation
-const CHARSET =
-  "ABCDEFGHIJKLMNOPQRSTUVWXYZ" +
-  "abcdefghijklmnopqrstuvwxyz" +
-  "0123456789" +
-  "!@#$%^&*()_+-=[]{}|;':\",./<>?`~";
 
 function shiftChar(char, shift) {
   const index = CHARSET.indexOf(char);
