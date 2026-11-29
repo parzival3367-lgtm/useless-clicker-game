@@ -1,4 +1,4 @@
-const achievments = {
+const achievements = {
   1: {
     name: 'Click',
     text: 'Click 1 time.',
@@ -31,7 +31,7 @@ function clickButton() {
   clicks++;
   cps++;
   clickCounter.textContent = clicks;
-  checkAchievments();
+  checkAchievements();
   saveUserStats();
 }
 
@@ -47,8 +47,8 @@ function updateBestCpsUI() {
 
 function saveUserStats() {
   if (username) {
-    const achievedIds = Object.keys(achievments)
-      .filter((id) => achievments[id].achieved)
+    const achievedIds = Object.keys(achievements)
+      .filter((id) => achievements[id].achieved)
       .map(Number);
 
     userStats[username] = { bestCps, bestCpsMult, achievedIds, clicks };
@@ -111,7 +111,7 @@ const CPSLoop = setInterval(() => {
     saveUserStats();
   }
 
-  checkAchievments();
+  checkAchievements();
   cps = 0;
 }, 1000);
 
@@ -185,22 +185,22 @@ function processPopupQueue() {
 }
 
 function unlockAchievement(id) {
-  if (achievments[id] && !achievments[id].achieved) {
-    achievments[id].achieved = true;
+  if (achievements[id] && !achievements[id].achieved) {
+    achievements[id].achieved = true;
     showPopup(SAP(id));
     saveUserStats();
   }
 }
 
-function checkAchievments() {
+function checkAchievements() {
   if (clicks >= 1) {
     unlockAchievement(1);
   }
 }
 
 function SAP(ID) {
-  const achName = achievments[ID].name;
-  const achText = achievments[ID].text;
+  const achName = achievements[ID].name;
+  const achText = achievements[ID].text;
   return `Achieved: ${achName} - ${achText}`;
 }
 
