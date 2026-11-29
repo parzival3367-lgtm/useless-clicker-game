@@ -311,3 +311,5 @@ function SAP(ID) {
   const achText = achievements[ID].text;
   return `Achieved: ${achName} - ${achText}`;
 }
+
+renderClicks();
