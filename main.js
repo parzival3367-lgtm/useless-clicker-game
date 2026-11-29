@@ -133,26 +133,24 @@ usernameInput.addEventListener('keydown', (event) => {
 
 usernameInput.addEventListener('change', submitUsername);
 
-function showPopup(message) {
-  const popup = document.getElementById('bottom-popup');
-  popup.textContent = message;
-  popup.classList.add('show');
-  setTimeout(() => {
-    popup.classList.remove('show');
-  }, 15000);
-}
+function showPopup(message) { 
+  const popup = document.getElementById('bottom-popup'); 
+  popup.textContent = message; 
+  popup.classList.add('show'); 
+  setTimeout(() => { 
+    popup.classList.remove('show'); 
+  }, 15000); 
+} 
 
-function checkAchievments(){
-    if (clicks === 1 && achievments.1.achieved === false){
-    showPopup(SAP(1));
-    achievments.1.achieved === true;
-    }
+function checkAchievments() { 
+  if (clicks === 1 && achievments[1].achieved === false) { 
+    showPopup(SAP(1)); 
+    achievments[1].achieved = true; 
+  } 
+} 
 
-}
-
-function SAP(ID){
-    var achName = achievments.ID.name;
-    var achText = achievments.ID.text;
-    return `Achieved: ${achName} 
-    ${achText}`
+function SAP(ID) { 
+  const achName = achievments[ID].name; 
+  const achText = achievments[ID].text; 
+  return `Achieved: ${achName} ${achText}`; 
 }
