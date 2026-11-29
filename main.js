@@ -312,6 +312,7 @@ function SAP(ID) {
   return `Achieved: ${achName} - ${achText}`;
 }
 
+let autoclick = false;
 let intervalId = null;
 
 const dialog = document.getElementById('autoclicker-dialog');
