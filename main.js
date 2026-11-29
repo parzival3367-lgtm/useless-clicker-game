@@ -1,3 +1,11 @@
+let achievments = {
+    1 {
+        name: "click",
+        text: "Click 1 time.",
+        achieved: false,
+    }
+}
+
 const clickCounter = document.getElementById("clicks");
 const cpsDisplay = document.getElementById("CPS");
 const bestCpsDisplay = document.getElementById("bestCPS");
@@ -19,6 +27,7 @@ function clickButton() {
     clicks++;
     cps++;
     clickCounter.textContent = clicks;
+    
 }
 
 function updateBestCpsUI() {
@@ -123,3 +132,27 @@ usernameInput.addEventListener('keydown', (event) => {
 });
 
 usernameInput.addEventListener('change', submitUsername);
+
+function showPopup(message) {
+  const popup = document.getElementById('bottom-popup');
+  popup.textContent = message;
+  popup.classList.add('show');
+  setTimeout(() => {
+    popup.classList.remove('show');
+  }, 15000);
+}
+
+function checkAchievments(){
+    if (clicks === 1 && achievments.1.achieved === false){
+    showPopup(SAP(1));
+    achievments.1.achieved === true;
+    }
+
+}
+
+function SAP(ID){
+    var achName = achievments.ID.name;
+    var achText = achievments.ID.text;
+    return `Achieved: ${achName} 
+    ${achText}`
+}
