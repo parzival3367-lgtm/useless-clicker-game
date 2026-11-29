@@ -68,9 +68,9 @@ let bestCpsMult = 1;
 let popupQueue = [];
 let isShowingPopup = false;
 
-function clickButton() {
-  clicks++;
-  cps++;
+function clickButton(amount = 1) {
+  clicks += amount;
+  cps += amount;
 }
 
 // Smoothly updates the on-screen counter at your monitor's refresh rate
@@ -142,7 +142,7 @@ function updateDropdown() {
   if (!datalist) return;
   datalist.innerHTML = '';
   Object.keys(userStats).forEach((name) => {
-    if (name === 'Guest') return; // Keep Guest out of the saved usernames dropdown
+    if (name === 'Guest') return;
     const option = document.createElement('option');
     option.value = name;
     datalist.appendChild(option);
@@ -161,20 +161,40 @@ if (username && username !== 'Guest') {
 }
 updateDropdown();
 
-const CPSLoop = setInterval(() => {
-  if (cpsDisplay) cpsDisplay.textContent = cps;
-  if (cps > bestCps) {
-    bestCps = cps;
+// Drift-free 1-second CPS measurement loop
+let lastCpsCheck = performance.now();
+let expectedNextTick = lastCpsCheck + 1000;
+
+function runCpsLoop() {
+  const now = performance.now();
+  const actualSeconds = (now - lastCpsCheck) / 1000;
+  lastCpsCheck = now;
+
+  // Normalize CPS to exact elapsed time so timer jitter doesn't skew 25,000 CPS
+  const trueCps = actualSeconds > 0 ? Math.round(cps / actualSeconds) : 0;
+
+  if (cpsDisplay) cpsDisplay.textContent = trueCps;
+  if (trueCps > bestCps) {
+    bestCps = trueCps;
     bestCpsMult = 1;
     updateBestCpsUI();
-  } else if (cps === bestCps && cps !== 0) {
+  } else if (trueCps === bestCps && trueCps !== 0) {
     bestCpsMult++;
     updateBestCpsUI();
   }
-  checkAchievements();
+
+  checkAchievements(trueCps);
   saveUserStats(); // Saves once per second instead of 25,000 times per second
   cps = 0;
-}, 1000);
+
+  // Self-correcting delay to eliminate cumulative timer drift
+  expectedNextTick += 1000;
+  const drift = now - (expectedNextTick - 1000);
+  const nextDelay = Math.max(0, 1000 - drift);
+  setTimeout(runCpsLoop, nextDelay);
+}
+
+setTimeout(runCpsLoop, 1000);
 
 // Ensure progress is saved if the user closes or refreshes the tab mid-second
 window.addEventListener('beforeunload', saveUserStats);
@@ -211,7 +231,6 @@ function submitUsername() {
       ? { bestCps, bestCpsMult, achievedIds: currentAchieved, clicks }
       : { bestCps: 0, bestCpsMult: 1, achievedIds: [], clicks: 0 };
 
-    // Reset Guest stats once transferred to the new profile
     if (wasGuest) {
       delete userStats['Guest'];
     }
@@ -274,14 +293,14 @@ function unlockAchievement(id) {
   }
 }
 
-function checkAchievements() {
+function checkAchievements(currentCps = cps) {
   if (clicks >= 1) unlockAchievement(1);
-  if (cps >= 10) unlockAchievement(2);
+  if (currentCps >= 10) unlockAchievement(2);
   if (clicks >= 100) unlockAchievement(3);
   if (clicks >= 1000) unlockAchievement(4);
-  if (cps >= 15) unlockAchievement(5);
-  if (cps >= 20) unlockAchievement(6);
-  if (cps >= 200) unlockAchievement(7);
+  if (currentCps >= 15) unlockAchievement(5);
+  if (currentCps >= 20) unlockAchievement(6);
+  if (currentCps >= 200) unlockAchievement(7);
   if (clicks >= 10000) unlockAchievement(8);
   if (clicks >= 50000) unlockAchievement(9);
   if (clicks >= 100000) unlockAchievement(10);
@@ -301,43 +320,38 @@ const cpsInput = document.getElementById('cps-input');
 const cancelBtn = document.getElementById('cancel-btn');
 
 function startAutoclicker(clicksPerSecond) {
+  if (autoclick) stopAutoclicker(); // Prevent overlapping intervals
+
   const MAX_CPS = 25000;
   const safeCps = Math.min(Math.max(clicksPerSecond, 1), MAX_CPS);
   autoclick = true;
-  let lastTime = performance.now();
-  let clickBank = 0;
+
+  const startTime = performance.now();
+  let totalClicksFired = 0;
 
   intervalId = setInterval(() => {
-    const now = performance.now();
-    // Measure exact seconds passed since the last tick (capped at 0.1s to prevent freeze spikes)
-    const elapsedSeconds = Math.min((now - lastTime) / 1000, 0.1);
-    lastTime = now;
-
-    // Add clicks proportional to actual time elapsed
-    clickBank += safeCps * elapsedSeconds;
-    const clicksToRun = Math.floor(clickBank);
-    clickBank -= clicksToRun;
-
-    for (let i = 0; i < clicksToRun; i++) {
-      clickButton();
-    }
-  }, 4);
-
-  console.log(`Autoclicker ON (${safeCps} CPS)`);
+    const elapsedSeconds = (performance.now() - startTime) / 1000;
+    const targetClicks = Math.floor(safeCps * elapsedSeconds);
+const clicksToRun = targetClicks - totalClicksFired;
+if (clicksToRun > 0) {
+clickButton(clicksToRun);
+totalClicksFired += clicksToRun;
 }
-
+}, 4);
+console.log(Autoclicker ON (${safeCps} CPS));
+}
 function stopAutoclicker() {
-  autoclick = false;
-  clearInterval(intervalId);
-  console.log('Autoclicker OFF');
+autoclick = false;
+clearInterval(intervalId);
+intervalId = null;
+console.log('Autoclicker OFF');
 }
-
 // Start clicking when the form is submitted
 if (form) {
-  form.addEventListener('submit', () => {
-    const cpsVal = Number(cpsInput.value);
-    if (cpsVal > 0) {
-      startAutoclicker(cpsVal);
+form.addEventListener('submit', () => {
+const cpsVal = Number(cpsInput.value);
+if (cpsVal > 0) {
+startAutoclicker(cpsVal);
 }
 });
 }
