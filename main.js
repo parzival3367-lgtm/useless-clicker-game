@@ -1,3 +1,4 @@
+// DO NOT READ, CIA SECRETS
 const achievements = {
   1: {
     name: 'Click',
@@ -5,15 +6,56 @@ const achievements = {
     achieved: false,
   },
   2: {
-    name: 'speed racer',
-    text: 'Have a best of at least 10 CPS',
+    name: 'Speed Racer',
+    text: 'Reach 10 CPS',
     achieved: false,
   },
-  
-  // Example of adding more:
-  // 2: { name: 'Speedster', text: 'Reach 10 CPS.', achieved: false },
+  3: {
+    name: 'Clickster',
+    text: 'Click 100 times',
+    achieved: false,
+  },
+  4: {
+    name: 'Click Mania',
+    text: 'Click 1000 times, Wow!',
+    achieved: false,
+  },
+  5: {
+    name: 'Speed Demon',
+    text: 'Reach 15 CPS for some reason',
+    achieved: false,
+  },
+  6: {
+    name: 'Speed God',
+    text: 'How did you even rech 20 CPS',
+    achieved: false,
+    type: 'Golden',
+  },
+  7: {
+    name: 'Speed Hacker',
+    text: 'You hacked to get 200+ CPS',
+    achieved: false,
+    type: 'Hacker',
+  },
+  8: {
+    name: 'Click Dedication',
+    text: 'You really clicked 10000 times? Why?',
+    achieved: false,
+  },
+  9: {
+    name: 'TOO FAR',
+    text: `You didn't have to do this. Stop. . .`,
+    achieved: false,
+  },
+  10: {
+    name: 'Unemployed',
+    text: `I thought you were insane, but you're actually just unemployed`,
+    achieved: false,
+    type: 'Golden',
+  },
 };
-
+// TO-DO: Revise names.
+const SHIFT = 10;
 const clickCounter = document.getElementById('clicks');
 const cpsDisplay = document.getElementById('CPS');
 const bestCpsDisplay = document.getElementById('bestCPS');
@@ -22,9 +64,9 @@ const usernameSpan = document.getElementById('username-span');
 const datalist = document.getElementById('saved-usernames');
 
 // Stores users as: { Username: { bestCps: 10, bestCpsMult: 2, achievedIds: [1] } }
-let userStats = JSON.parse(localStorage.getItem('userStats')) || {};
+const rawStats = localStorage.getItem('userStats');
+let userStats = rawStats ? JSON.parse(decrypt(rawStats)) : {};
 let username = localStorage.getItem('lastUsername') || '';
-
 let clicks = 0;
 let cps = 0;
 let bestCps = 0;
@@ -56,9 +98,8 @@ function saveUserStats() {
     const achievedIds = Object.keys(achievements)
       .filter((id) => achievements[id].achieved)
       .map(Number);
-
     userStats[username] = { bestCps, bestCpsMult, achievedIds, clicks };
-    localStorage.setItem('userStats', JSON.stringify(userStats));
+    localStorage.setItem('userStats', encrypt(JSON.stringify(userStats)));
   }
 }
 
@@ -85,7 +126,7 @@ function loadUserStats(name) {
 
   clickCounter.textContent = clicks; // Update the UI immediately
   updateBestCpsUI();
-}
+}; 
 
 function updateDropdown() {
   datalist.innerHTML = '';
@@ -202,8 +243,32 @@ function checkAchievements() {
   if (clicks >= 1) {
     unlockAchievement(1);
   }
-  if (CPS === >=10){
-    unlockAchievment(2);
+  if (CPS >=10){
+    unlockAchievement(2);
+  }
+  if (clicks >= 100){
+    unlockAchievement(3);
+  }
+  if (clicks >= 1000){
+    unlockAchievement(4);
+  }
+  if (cps >= 15){
+    unlockAchievement(5);
+  }
+  if (cps >= 20){
+    unlockAchievement(6);
+  }
+  if (CPS >= 200){
+    unlockAchievement(7);
+  }
+  if (clicks >= 10000){
+    unlockAchievement(8);
+  }
+  if (clicks >= 50000){
+    unlockAchievement(9);
+  }
+  if (clicks >= 100000){
+    unlockAchievement(10);
   }
 }
 
@@ -213,3 +278,31 @@ function SAP(ID) {
   return `Achieved: ${achName} - ${achText}`;
 }
 
+//PLS DONT READ OR HACK
+function shiftChar(char, shift) {
+  const ranges = [
+    { start: 65, length: 26 }, // 'A'-'Z'
+    { start: 97, length: 26 }, // 'a'-'z'
+    { start: 48, length: 10 }, // '0'-'9'
+  ];
+
+  const code = char.charCodeAt(0);
+
+  for (const { start, length } of ranges) {
+    if (code >= start && code < start + length) {
+      const offset = code - start;
+      const shifted = (((offset + shift) % length) + length) % length;
+      return String.fromCharCode(start + shifted);
+    }
+  }
+
+  return char;
+}
+
+function encrypt(text, shift = SHIFT) {
+  return [...text].map((char) => shiftChar(char, shift)).join("");
+}
+
+function decrypt(text, shift = SHIFT) {
+  return [...text].map((char) => shiftChar(char, -shift)).join("");
+}
