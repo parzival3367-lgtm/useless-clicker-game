@@ -32,6 +32,7 @@ function clickButton() {
   cps++;
   clickCounter.textContent = clicks;
   checkAchievments();
+  saveUserStats();
 }
 
 function updateBestCpsUI() {
@@ -56,8 +57,8 @@ function saveUserStats() {
 }
 
 function loadUserStats(name) {
-  Object.keys(achievments).forEach((id) => {
-    achievments[id].achieved = false;
+  Object.keys(achievements).forEach((id) => {
+    achievements[id].achieved = false;
   });
 
   if (name && userStats[name]) {
@@ -66,15 +67,17 @@ function loadUserStats(name) {
     clicks = userStats[name].clicks || 0;
     const savedIds = userStats[name].achievedIds || [];
     savedIds.forEach((id) => {
-      if (achievments[id]) {
-        achievments[id].achieved = true;
+      if (achievements[id]) {
+        achievements[id].achieved = true;
       }
     });
   } else {
     bestCps = 0;
     bestCpsMult = 1;
+    clicks = 0; // Reset clicks for new users or Guest
   }
 
+  clickCounter.textContent = clicks; // Update the UI immediately
   updateBestCpsUI();
 }
 
