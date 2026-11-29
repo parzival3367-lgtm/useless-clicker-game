@@ -1,67 +1,24 @@
 // DO NOT READ, CIA SECRETS
 const achievements = {
-  1: {
-    name: 'Click',
-    text: 'Click 1 time.',
-    achieved: false,
-  },
-  2: {
-    name: 'Speed Racer',
-    text: 'Reach 10 CPS',
-    achieved: false,
-  },
-  3: {
-    name: 'Clickster',
-    text: 'Click 100 times',
-    achieved: false,
-  },
-  4: {
-    name: 'Click Mania',
-    text: 'Click 1000 times, Wow!',
-    achieved: false,
-  },
-  5: {
-    name: 'Speed Demon',
-    text: 'Reach 15 CPS for some reason',
-    achieved: false,
-  },
-  6: {
-    name: 'Speed God',
-    text: 'How did you even reach 20 CPS',
-    achieved: false,
-    type: 'Golden',
-  },
-  7: {
-    name: 'Speed Hacker',
-    text: 'You hacked to get 200+ CPS',
-    achieved: false,
-    type: 'Hacker',
-  },
-  8: {
-    name: 'Click Dedication',
-    text: 'You really clicked 10000 times? Why?',
-    achieved: false,
-  },
-  9: {
-    name: 'TOO FAR',
-    text: `You didn't have to do this. Stop. . .`,
-    achieved: false,
-  },
-  10: {
-    name: 'Unemployed',
-    text: `I thought you were insane, but you're actually just unemployed`,
-    achieved: false,
-    type: 'Golden',
-  },
+  1: { name: 'Click', text: 'Click 1 time.', achieved: false },
+  2: { name: 'Speed Racer', text: 'Reach 10 CPS', achieved: false },
+  3: { name: 'Clickster', text: 'Click 100 times', achieved: false },
+  4: { name: 'Click Mania', text: 'Click 1000 times, Wow!', achieved: false },
+  5: { name: 'Speed Demon', text: 'Reach 15 CPS for some reason', achieved: false },
+  6: { name: 'Speed God', text: 'How did you even reach 20 CPS', achieved: false, type: 'Golden' },
+  7: { name: 'Speed Hacker', text: 'You hacked to get 200+ CPS', achieved: false, type: 'Hacker' },
+  8: { name: 'Click Dedication', text: 'You really clicked 10000 times? Why?', achieved: false },
+  9: { name: 'TOO FAR', text: `You didn't have to do this. Stop. . .`, achieved: false },
+  10: { name: 'Unemployed', text: `I thought you were insane, but you're actually just unemployed`, achieved: false, type: 'Golden' },
 };
-
 // TO-DO: Revise names.
+
 const SHIFT = 10;
 const CHARSET =
   "ABCDEFGHIJKLMNOPQRSTUVWXYZ" +
   "abcdefghijklmnopqrstuvwxyz" +
   "0123456789" +
-  "!@#$%^&*()_+-=[]{}|;':\",./<>?`~";
+  "!@#$%^&*()_+-=[]{}|;':\",./<>?`~\\";
 
 const clickCounter = document.getElementById('clicks');
 const cpsDisplay = document.getElementById('CPS');
@@ -118,11 +75,14 @@ function clickButton() {
 
 // Smoothly updates the on-screen counter at your monitor's refresh rate
 function renderClicks() {
-  clickCounter.textContent = clicks;
+  if (clickCounter) {
+    clickCounter.textContent = clicks;
+  }
   requestAnimationFrame(renderClicks);
 }
 
 function updateBestCpsUI() {
+  if (!bestCpsDisplay) return;
   if (bestCps === 0) {
     bestCpsDisplay.textContent = '0';
   } else if (bestCpsMult > 1) {
@@ -133,33 +93,32 @@ function updateBestCpsUI() {
 }
 
 function saveUserStats() {
-  if (username) {
-    const achievedIds = Object.keys(achievements)
-      .filter((id) => achievements[id].achieved)
-      .map(Number);
+  const activeUser = username || 'Guest';
+  const achievedIds = Object.keys(achievements)
+    .filter((id) => achievements[id].achieved)
+    .map(Number);
 
-    userStats[username] = {
-      bestCps,
-      bestCpsMult,
-      achievedIds,
-      clicks,
-    };
-
-    localStorage.setItem('userStats', encrypt(JSON.stringify(userStats)));
-  }
+  userStats[activeUser] = {
+    bestCps,
+    bestCpsMult,
+    achievedIds,
+    clicks,
+  };
+  localStorage.setItem('userStats', encrypt(JSON.stringify(userStats)));
 }
 
 function loadUserStats(name) {
+  const targetUser = name || 'Guest';
+
   Object.keys(achievements).forEach((id) => {
     achievements[id].achieved = false;
   });
 
-  if (name && userStats[name]) {
-    bestCps = userStats[name].bestCps || 0;
-    bestCpsMult = userStats[name].bestCpsMult || 1;
-    clicks = userStats[name].clicks || 0;
-    const savedIds = userStats[name].achievedIds || [];
-
+  if (userStats[targetUser]) {
+    bestCps = userStats[targetUser].bestCps || 0;
+    bestCpsMult = userStats[targetUser].bestCpsMult || 1;
+    clicks = userStats[targetUser].clicks || 0;
+    const savedIds = userStats[targetUser].achievedIds || [];
     savedIds.forEach((id) => {
       if (achievements[id]) {
         achievements[id].achieved = true;
@@ -168,37 +127,42 @@ function loadUserStats(name) {
   } else {
     bestCps = 0;
     bestCpsMult = 1;
-    clicks = 0; // Reset clicks for new users or Guest
+    clicks = 0;
   }
 
   // Reset active CPS and clear pending popups when switching users
   cps = 0;
-  cpsDisplay.textContent = '0';
+  if (cpsDisplay) cpsDisplay.textContent = '0';
   popupQueue = [];
-
-  clickCounter.textContent = clicks;
+  if (clickCounter) clickCounter.textContent = clicks;
   updateBestCpsUI();
 }
 
 function updateDropdown() {
+  if (!datalist) return;
   datalist.innerHTML = '';
   Object.keys(userStats).forEach((name) => {
+    if (name === 'Guest') return; // Keep Guest out of the saved usernames dropdown
     const option = document.createElement('option');
     option.value = name;
     datalist.appendChild(option);
   });
 }
 
-if (username) {
-  usernameSpan.textContent = username;
-  usernameInput.value = username;
+// Initialize on page load (loads either lastUsername or Guest progress)
+if (username && username !== 'Guest') {
+  if (usernameSpan) usernameSpan.textContent = username;
+  if (usernameInput) usernameInput.value = username;
   loadUserStats(username);
+} else {
+  username = '';
+  if (usernameSpan) usernameSpan.textContent = 'Guest';
+  loadUserStats('Guest');
 }
 updateDropdown();
 
 const CPSLoop = setInterval(() => {
-  cpsDisplay.textContent = cps;
-
+  if (cpsDisplay) cpsDisplay.textContent = cps;
   if (cps > bestCps) {
     bestCps = cps;
     bestCpsMult = 1;
@@ -207,7 +171,6 @@ const CPSLoop = setInterval(() => {
     bestCpsMult++;
     updateBestCpsUI();
   }
-
   checkAchievements();
   saveUserStats(); // Saves once per second instead of 25,000 times per second
   cps = 0;
@@ -216,15 +179,16 @@ const CPSLoop = setInterval(() => {
 // Ensure progress is saved if the user closes or refreshes the tab mid-second
 window.addEventListener('beforeunload', saveUserStats);
 
-
 function submitUsername() {
-  const inputVal = usernameInput.value.trim();
+  // Save current user's progress before switching
+  saveUserStats();
 
-  if (!inputVal) {
+  const inputVal = usernameInput.value.trim();
+  if (!inputVal || inputVal.toLowerCase() === 'guest') {
     username = '';
-    usernameSpan.textContent = 'Guest';
+    if (usernameSpan) usernameSpan.textContent = 'Guest';
     localStorage.removeItem('lastUsername');
-    loadUserStats('');
+    loadUserStats('Guest');
     usernameInput.blur();
     return;
   }
@@ -236,27 +200,42 @@ function submitUsername() {
   if (existingUser) {
     username = existingUser;
   } else {
+    // New user: carry over current Guest clicks/stats if currently playing as Guest
+    const wasGuest = !username;
     username = inputVal;
-    userStats[username] = { bestCps: 0, bestCpsMult: 1, achievedIds: [], clicks: 0 };
+    const currentAchieved = Object.keys(achievements)
+      .filter((id) => achievements[id].achieved)
+      .map(Number);
+
+    userStats[username] = wasGuest
+      ? { bestCps, bestCpsMult, achievedIds: currentAchieved, clicks }
+      : { bestCps: 0, bestCpsMult: 1, achievedIds: [], clicks: 0 };
+
+    // Reset Guest stats once transferred to the new profile
+    if (wasGuest) {
+      delete userStats['Guest'];
+    }
+
     localStorage.setItem('userStats', encrypt(JSON.stringify(userStats)));
     updateDropdown();
   }
 
   localStorage.setItem('lastUsername', username);
-  usernameSpan.textContent = username;
+  if (usernameSpan) usernameSpan.textContent = username;
   usernameInput.value = username;
   loadUserStats(username);
   usernameInput.blur();
 }
 
-usernameInput.addEventListener('keydown', (event) => {
-  if (event.key === 'Enter') {
-    event.preventDefault();
-    submitUsername();
-  }
-});
-
-usernameInput.addEventListener('change', submitUsername);
+if (usernameInput) {
+  usernameInput.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      submitUsername();
+    }
+  });
+  usernameInput.addEventListener('change', submitUsername);
+}
 
 function showPopup(message) {
   popupQueue.push(message);
@@ -270,19 +249,15 @@ function processPopupQueue() {
     isShowingPopup = false;
     return;
   }
-
   isShowingPopup = true;
   const message = popupQueue.shift();
   const popup = document.getElementById('bottom-popup');
-
   if (!popup) {
     isShowingPopup = false;
     return;
   }
-
   popup.textContent = message;
   popup.classList.add('show');
-
   setTimeout(() => {
     popup.classList.remove('show');
     setTimeout(() => {
@@ -320,16 +295,14 @@ function SAP(ID) {
 
 let autoclick = false;
 let intervalId = null;
-
 const dialog = document.getElementById('autoclicker-dialog');
-const form = dialog.querySelector('form');
+const form = dialog ? dialog.querySelector('form') : null;
 const cpsInput = document.getElementById('cps-input');
 const cancelBtn = document.getElementById('cancel-btn');
 
 function startAutoclicker(clicksPerSecond) {
   const MAX_CPS = 25000;
   const safeCps = Math.min(Math.max(clicksPerSecond, 1), MAX_CPS);
-
   autoclick = true;
   let lastTime = performance.now();
   let clickBank = 0;
@@ -360,27 +333,30 @@ function stopAutoclicker() {
 }
 
 // Start clicking when the form is submitted
-form.addEventListener('submit', () => {
-  const cps = Number(cpsInput.value);
-  if (cps > 0) {
-    startAutoclicker(cps);
-  }
+if (form) {
+  form.addEventListener('submit', () => {
+    const cpsVal = Number(cpsInput.value);
+    if (cpsVal > 0) {
+      startAutoclicker(cpsVal);
+}
 });
-
+}
 // Close popup without starting if Cancel is clicked
+if (cancelBtn) {
 cancelBtn.addEventListener('click', () => {
-  dialog.close();
+dialog.close();
 });
-
+}
 // Toggle on Alt + Shift + X
 document.addEventListener('keydown', (event) => {
-  if (event.altKey && event.shiftKey && event.key.toLowerCase() === 'x') {
-    event.preventDefault();
-
-    if (autoclick) {
-      stopAutoclicker();
-    } else if (!dialog.open) {
-      dialog.showModal();
-    }
-  }
+if (event.altKey && event.shiftKey && event.key.toLowerCase() === 'x') {
+event.preventDefault();
+if (autoclick) {
+stopAutoclicker();
+} else if (dialog && !dialog.open) {
+dialog.showModal();
+}
+}
 });
+// Start the click display animation loop
+requestAnimationFrame(renderClicks);
