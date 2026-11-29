@@ -5,6 +5,28 @@
     <link rel="stylesheet"href="styles.css">
     <link rel="icon" href="./assets/white-circle.png" type="image/png">
     <title >Useless Clicker</title>
+    <style>
+    #bottom-popup {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background-color: #333;
+      color: #fff;
+      padding: 12px 24px;
+      border-radius: 8px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+      z-index: 1000;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.3s ease, visibility 0.3s ease;
+    }
+
+    #bottom-popup.show {
+      opacity: 1;
+      visibility: visible;
+    }
+    </style>
   </head>
   <body oncontextmenu="return false;">
     <h1>Useless Clicker</h1>
@@ -19,6 +41,9 @@
       <input type="text" id="username" name="username" list="saved-usernames" required autocomplete="username" />  
       <datalist id="saved-usernames"></datalist>
     </div>
+
+    <div id="bottom-popup"></div>
+
     <script src="main.js"></script> 
   </body>
 </html>
