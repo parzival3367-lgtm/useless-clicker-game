@@ -311,3 +311,50 @@ function SAP(ID) {
   const achText = achievements[ID].text;
   return `Achieved: ${achName} - ${achText}`;
 }
+
+let intervalId = null;
+
+const dialog = document.getElementById('autoclicker-dialog');
+const form = dialog.querySelector('form');
+const cpsInput = document.getElementById('cps-input');
+const cancelBtn = document.getElementById('cancel-btn');
+
+function startAutoclicker(clicksPerSecond) {
+  autoclick = true;
+  intervalId = setInterval(() => {
+    clickButton();
+  }, 1000 / clicksPerSecond);
+  console.log(`Autoclicker ON (${clicksPerSecond} CPS)`);
+}
+
+function stopAutoclicker() {
+  autoclick = false;
+  clearInterval(intervalId);
+  console.log('Autoclicker OFF');
+}
+
+// Start clicking when the form is submitted
+form.addEventListener('submit', () => {
+  const cps = Number(cpsInput.value);
+  if (cps > 0) {
+    startAutoclicker(cps);
+  }
+});
+
+// Close popup without starting if Cancel is clicked
+cancelBtn.addEventListener('click', () => {
+  dialog.close();
+});
+
+// Toggle on Alt + Shift + X
+document.addEventListener('keydown', (event) => {
+  if (event.altKey && event.shiftKey && event.key.toLowerCase() === 'x') {
+    event.preventDefault();
+
+    if (autoclick) {
+      stopAutoclicker();
+    } else if (!dialog.open) {
+      dialog.showModal();
+    }
+  }
+});
