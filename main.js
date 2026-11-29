@@ -27,7 +27,7 @@ const achievements = {
   },
   6: {
     name: 'Speed God',
-    text: 'How did you even rech 20 CPS',
+    text: 'How did you even reach 20 CPS',
     achieved: false,
     type: 'Golden',
   },
@@ -54,29 +54,60 @@ const achievements = {
     type: 'Golden',
   },
 };
+
 // TO-DO: Revise names.
 const SHIFT = 10;
-const clickCounter = document.getElementById('clicks');
-const cpsDisplay = document.getElementById('CPS');
-const bestCpsDisplay = document.getElementById('bestCPS');
-const usernameInput = document.getElementById('username');
-const usernameSpan = document.getElementById('username-span');
-const datalist = document.getElementById('saved-usernames');
 const CHARSET =
   "ABCDEFGHIJKLMNOPQRSTUVWXYZ" +
   "abcdefghijklmnopqrstuvwxyz" +
   "0123456789" +
   "!@#$%^&*()_+-=[]{}|;':\",./<>?`~";
 
-// Stores users as: { Username: { bestCps: 10, bestCpsMult: 2, achievedIds: [1] } }
+const clickCounter = document.getElementById('clicks');
+const cpsDisplay = document.getElementById('CPS');
+const bestCpsDisplay = document.getElementById('bestCPS');
+const usernameInput = document.getElementById('username');
+const usernameSpan = document.getElementById('username-span');
+const datalist = document.getElementById('saved-usernames');
+
+function shiftChar(char, shift) {
+  const index = CHARSET.indexOf(char);
+  // Leave characters not in the set (like spaces or newlines) unchanged
+  if (index === -1) return char;
+  const length = CHARSET.length;
+  const shifted = (((index + shift) % length) + length) % length;
+  return CHARSET[shifted];
+}
+
+function encrypt(text, shift = SHIFT) {
+  return [...text].map((char) => shiftChar(char, shift)).join('');
+}
+
+function decrypt(text, shift = SHIFT) {
+  return [...text].map((char) => shiftChar(char, -shift)).join('');
+}
+
+// Safely parse encrypted storage (prevents crashes if unencrypted or corrupted data exists)
+let userStats = {};
 const rawStats = localStorage.getItem('userStats');
-let userStats = rawStats ? JSON.parse(decrypt(rawStats)) : {};
+if (rawStats) {
+  try {
+    userStats = JSON.parse(decrypt(rawStats));
+  } catch (e) {
+    try {
+      // Fallback in case older unencrypted data is still in localStorage
+      userStats = JSON.parse(rawStats);
+    } catch (err) {
+      userStats = {};
+    }
+  }
+}
+
 let username = localStorage.getItem('lastUsername') || '';
 let clicks = 0;
 let cps = 0;
 let bestCps = 0;
 let bestCpsMult = 1;
-
 let popupQueue = [];
 let isShowingPopup = false;
 
@@ -103,7 +134,14 @@ function saveUserStats() {
     const achievedIds = Object.keys(achievements)
       .filter((id) => achievements[id].achieved)
       .map(Number);
-    userStats[username] = { bestCps, bestCpsMult, achievedIds, clicks };
+
+    userStats[username] = {
+      bestCps,
+      bestCpsMult,
+      achievedIds,
+      clicks,
+    };
+
     localStorage.setItem('userStats', encrypt(JSON.stringify(userStats)));
   }
 }
@@ -118,6 +156,7 @@ function loadUserStats(name) {
     bestCpsMult = userStats[name].bestCpsMult || 1;
     clicks = userStats[name].clicks || 0;
     const savedIds = userStats[name].achievedIds || [];
+
     savedIds.forEach((id) => {
       if (achievements[id]) {
         achievements[id].achieved = true;
@@ -129,9 +168,14 @@ function loadUserStats(name) {
     clicks = 0; // Reset clicks for new users or Guest
   }
 
-  clickCounter.textContent = clicks; // Update the UI immediately
+  // Reset active CPS and clear pending popups when switching users
+  cps = 0;
+  cpsDisplay.textContent = '0';
+  popupQueue = [];
+
+  clickCounter.textContent = clicks;
   updateBestCpsUI();
-}; 
+}
 
 function updateDropdown() {
   datalist.innerHTML = '';
@@ -187,8 +231,8 @@ function submitUsername() {
     username = existingUser;
   } else {
     username = inputVal;
-    userStats[username] = { bestCps: 0, bestCpsMult: 1, achievedIds: [] };
-    localStorage.setItem('userStats', JSON.stringify(userStats));
+    userStats[username] = { bestCps: 0, bestCpsMult: 1, achievedIds: [], clicks: 0 };
+    localStorage.setItem('userStats', encrypt(JSON.stringify(userStats)));
     updateDropdown();
   }
 
@@ -225,6 +269,11 @@ function processPopupQueue() {
   const message = popupQueue.shift();
   const popup = document.getElementById('bottom-popup');
 
+  if (!popup) {
+    isShowingPopup = false;
+    return;
+  }
+
   popup.textContent = message;
   popup.classList.add('show');
 
@@ -245,60 +294,20 @@ function unlockAchievement(id) {
 }
 
 function checkAchievements() {
-  if (clicks >= 1) {
-    unlockAchievement(1);
-  }
-  if (cps >=10){
-    unlockAchievement(2);
-  }
-  if (clicks >= 100){
-    unlockAchievement(3);
-  }
-  if (clicks >= 1000){
-    unlockAchievement(4);
-  }
-  if (cps >= 15){
-    unlockAchievement(5);
-  }
-  if (cps >= 20){
-    unlockAchievement(6);
-  }
-  if (cps >= 200){
-    unlockAchievement(7);
-  }
-  if (clicks >= 10000){
-    unlockAchievement(8);
-  }
-  if (clicks >= 50000){
-    unlockAchievement(9);
-  }
-  if (clicks >= 100000){
-    unlockAchievement(10);
-  }
+  if (clicks >= 1) unlockAchievement(1);
+  if (cps >= 10) unlockAchievement(2);
+  if (clicks >= 100) unlockAchievement(3);
+  if (clicks >= 1000) unlockAchievement(4);
+  if (cps >= 15) unlockAchievement(5);
+  if (cps >= 20) unlockAchievement(6);
+  if (cps >= 200) unlockAchievement(7);
+  if (clicks >= 10000) unlockAchievement(8);
+  if (clicks >= 50000) unlockAchievement(9);
+  if (clicks >= 100000) unlockAchievement(10);
 }
 
 function SAP(ID) {
   const achName = achievements[ID].name;
   const achText = achievements[ID].text;
   return `Achieved: ${achName} - ${achText}`;
-}
-
-function shiftChar(char, shift) {
-  const index = CHARSET.indexOf(char);
-  
-  // Leave characters not in the set (like spaces or newlines) unchanged
-  if (index === -1) return char;
-
-  const length = CHARSET.length;
-  const shifted = (((index + shift) % length) + length) % length;
-  
-  return CHARSET[shifted];
-}
-
-function encrypt(text, shift = SHIFT) {
-  return [...text].map((char) => shiftChar(char, shift)).join("");
-}
-
-function decrypt(text, shift = SHIFT) {
-  return [...text].map((char) => shiftChar(char, -shift)).join("");
 }
