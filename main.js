@@ -372,8 +372,5 @@ if (form && input && messageBox) {
     if (!text) return;
     addMessage(text, 'user');
     input.value = '';
-    setTimeout(() => {
-      addMessage(`Echo: ${text}`, 'system');
-    }, 300);
   });
 }
