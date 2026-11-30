@@ -272,65 +272,46 @@ function submitUsername() {
 
     localStorage.setItem('lastUsername', username);
     if (usernameSpan) usernameSpan.textContent = username;
-    usernameInput.value = username;
     loadUserStats(username);
     usernameInput.blur();
   } finally {
-    setTimeout(() => {
-      isSubmittingUsername = false;
-    }, 0);
+    isSubmittingUsername = false;
   }
 }
 
 if (usernameInput) {
-  usernameInput.addEventListener('keydown', (event) => {
-    if (event.key === 'Enter') {
-      event.preventDefault();
-      submitUsername();
-    }
-  });
   usernameInput.addEventListener('change', submitUsername);
 }
 
-function showPopup(message) {
-  popupQueue.push(message);
-  if (!isShowingPopup) {
-    processPopupQueue();
-  }
+// Achievement Popup & Unlock Logic
+function unlockAchievement(id) {
+  const ach = achievements[id];
+  if (!ach || ach.achieved) return;
+
+  ach.achieved = true;
+  saveUserStats();
+  popupQueue.push(ach);
+  processPopupQueue();
 }
 
 function processPopupQueue() {
-  if (popupQueue.length === 0) {
-    isShowingPopup = false;
-    return;
-  }
+  if (isShowingPopup || popupQueue.length === 0) return;
+
+  const popup = document.getElementById('bottom-popup');
+  if (!popup) return;
 
   isShowingPopup = true;
-  const message = popupQueue.shift();
-  const popup = document.getElementById('bottom-popup');
-
-  if (!popup) {
-    isShowingPopup = false;
-    return;
-  }
-
-  popup.textContent = message;
+  const ach = popupQueue.shift();
+  popup.textContent = `${ach.name}: ${ach.text}`;
   popup.classList.add('show');
 
   popupHideTimer = setTimeout(() => {
     popup.classList.remove('show');
     popupNextTimer = setTimeout(() => {
+      isShowingPopup = false;
       processPopupQueue();
-    }, 300);
-  }, 4000);
-}
-
-function unlockAchievement(id) {
-  if (achievements[id] && !achievements[id].achieved) {
-    achievements[id].achieved = true;
-    showPopup(SAP(id));
-    saveUserStats();
-  }
+    }, 400);
+  }, 3000);
 }
 
 function checkAchievements(currentCps = cps) {
@@ -351,26 +332,31 @@ function SAP(ID) {
   const achText = achievements[ID].text;
   return `Achieved: ${achName} - ${achText}`;
 }
-  renderClicks();
-  // Terminal Dialog Controls (guarded against missing DOM nodes)
-  const dialog = document.getElementById('terminalDialog');
-  const openBtn = document.getElementById('openBtn');
-  const closeBtn = document.getElementById('closeBtn');
-  const form = document.getElementById('terminalForm');
-  const input = document.getElementById('userInput');
-  const messageBox = document.getElementById('messageBox');
-  if (dialog && openBtn && input) {
+
+renderClicks();
+
+// Terminal Dialog Controls (guarded against missing DOM nodes)
+const dialog = document.getElementById('terminalDialog');
+const openBtn = document.getElementById('openBtn');
+const closeBtn = document.getElementById('closeBtn');
+const form = document.getElementById('terminalForm');
+const input = document.getElementById('userInput');
+const messageBox = document.getElementById('messageBox');
+
+if (dialog && openBtn && input) {
   openBtn.addEventListener('click', () => {
-  dialog.showModal();
-  input.focus();
-});
+    dialog.showModal();
+    input.focus();
+  });
 }
-  if (dialog && closeBtn) {
+
+if (dialog && closeBtn) {
   closeBtn.addEventListener('click', () => {
-  dialog.close();
-});
+    dialog.close();
+  });
 }
-  function addMessage(text, sender) {
+
+function addMessage(text, sender) {
   if (!messageBox) return;
   const msgDiv = document.createElement('div');
   msgDiv.classList.add('message', sender);
@@ -378,15 +364,16 @@ function SAP(ID) {
   messageBox.appendChild(msgDiv);
   messageBox.scrollTop = messageBox.scrollHeight;
 }
-  if (form && input && messageBox) {
+
+if (form && input && messageBox) {
   form.addEventListener('submit', (e) => {
-  e.preventDefault();
-  const text = input.value.trim();
-  if (!text) return;
-  addMessage(text, 'user');
-  input.value = '';
-  setTimeout(() => {
-  addMessage(`Echo: ${text}`, 'system');
-}, 300);
-});
+    e.preventDefault();
+    const text = input.value.trim();
+    if (!text) return;
+    addMessage(text, 'user');
+    input.value = '';
+    setTimeout(() => {
+      addMessage(`Echo: ${text}`, 'system');
+    }, 300);
+  });
 }
