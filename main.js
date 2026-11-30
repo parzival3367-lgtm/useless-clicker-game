@@ -386,7 +386,7 @@ function SAP(ID) {
   addMessage(text, 'user');
   input.value = '';
   setTimeout(() => {
-  addMessage(Echo: ${text}, 'system');
+  addMessage(`Echo: ${text}`, 'system');
 }, 300);
 });
 }
