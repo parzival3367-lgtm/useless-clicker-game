@@ -1,172 +1,193 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
   <head>
+    <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <link rel="stylesheet"href="styles.css">
+    <link rel="stylesheet" href="styles.css">
     <link rel="icon" href="./assets/white-circle.png" type="image/png">
-    <title >Useless Clicker</title>
+    <title>Useless Clicker</title>
     <style>
-    #bottom-popup {
-      position: fixed;
-      bottom: 20px;
-      left: 50%;
-      transform: translateX(-50%);
-      background-color: #000;
-      color: #fff;
-      padding: 12px 24px;
-      border-radius: 8px;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
-      z-index: 1000;
-      opacity: 0;
-      visibility: hidden;
-      transition: opacity 0.3s ease, visibility 0.3s ease;
-    }
+      #bottom-popup {
+        position: fixed;
+        bottom: 20px;
+        left: 50%;
+        transform: translateX(-50%);
+        background-color: #000;
+        color: #fff;
+        padding: 12px 24px;
+        border-radius: 8px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+        z-index: 1000;
+        opacity: 0;
+        visibility: hidden;
+        transition: opacity 0.3s ease, visibility 0.3s ease;
+      }
 
-    #bottom-popup.show {
-      opacity: 1;
-      visibility: visible;
-    }
-    body {
-      font-family: system-ui, -apple-system, sans-serif;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      height: 100vh;
-      margin: 0;
-      background-color: #f0f0f0;
-    }
+      #bottom-popup.show {
+        opacity: 1;
+        visibility: visible;
+      }
 
-    /* Native Dialog styling */
-    dialog {
-      width: 90%;
-      max-width: 500px;
-      height: 450px;
-      padding: 0;
-      border: 1px solid #888;
-      border-radius: 6px;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-      /* Flex layout inside the dialog when open */
-    }
+      body {
+        font-family: system-ui, -apple-system, sans-serif;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        min-height: 100vh;
+        margin: 0;
+        gap: 8px;
+        background-color: #f0f0f0;
+      }
 
-    dialog[open] {
-      display: flex;
-      flex-direction: column;
-    }
+      .button {
+        user-select: none;
+        cursor: pointer;
+      }
 
-    dialog::backdrop {
-      background: rgba(0, 0, 0, 0.4);
-    }
+      /* Native Dialog styling */
+      dialog {
+        width: 90%;
+        max-width: 500px;
+        height: 450px;
+        padding: 0;
+        border: 1px solid #888;
+        border-radius: 6px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+      }
 
-    /* Header */
-    .terminal-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 10px 15px;
-      background-color: #e4e4e4;
-      border-bottom: 1px solid #ccc;
-      font-family: monospace;
-      font-weight: bold;
-    }
+      dialog[open] {
+        display: flex;
+        flex-direction: column;
+      }
 
-    /* Scrollable message area */
-    .message-box {
-      flex: 1;
-      padding: 15px;
-      overflow-y: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      background-color: #ffffff;
-      font-family: monospace;
-    }
+      dialog::backdrop {
+        background: rgba(0, 0, 0, 0.4);
+      }
 
-    /* Message bubbles */
-    .message {
-      max-width: 75%;
-      padding: 8px 12px;
-      border-radius: 4px;
-      word-wrap: break-word;
-      line-height: 1.4;
-    }
+      /* Header */
+      .terminal-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 10px 15px;
+        background-color: #e4e4e4;
+        border-bottom: 1px solid #ccc;
+        font-family: monospace;
+        font-weight: bold;
+      }
 
-    /* Left side (System / Terminal responses) */
-    .message.system {
-      align-self: flex-start;
-      background-color: #eeeeee;
-      border: 1px solid #ccc;
-      color: #000;
-    }
+      /* Scrollable message area */
+      .message-box {
+        flex: 1;
+        padding: 15px;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        background-color: #ffffff;
+        font-family: monospace;
+      }
 
-    /* Right side (User input) */
-    .message.user {
-      align-self: flex-end;
-      background-color: #d8e8ff;
-      border: 1px solid #a3c6ff;
-      color: #000;
-    }
+      /* Message bubbles */
+      .message {
+        max-width: 75%;
+        padding: 8px 12px;
+        border-radius: 4px;
+        word-wrap: break-word;
+        line-height: 1.4;
+      }
 
-    /* Input form at the bottom */
-    .input-area {
-      display: flex;
-      padding: 10px;
-      border-top: 1px solid #ccc;
-      background-color: #f9f9f9;
-      gap: 8px;
-    }
+      /* Left side (System / Terminal responses) */
+      .message.system {
+        align-self: flex-start;
+        background-color: #eeeeee;
+        border: 1px solid #ccc;
+        color: #000;
+      }
 
-    .input-area input {
-      flex: 1;
-      padding: 8px;
-      font-family: monospace;
-      border: 1px solid #aaa;
-      border-radius: 4px;
-    }
+      /* Right side (User input) */
+      .message.user {
+        align-self: flex-end;
+        background-color: #d8e8ff;
+        border: 1px solid #a3c6ff;
+        color: #000;
+      }
 
-    .input-area button {
-      padding: 8px 14px;
-      font-family: monospace;
-      cursor: pointer;
-    }
+      /* Input form at the bottom */
+      .input-area {
+        display: flex;
+        padding: 10px;
+        border-top: 1px solid #ccc;
+        background-color: #f9f9f9;
+        gap: 8px;
+      }
 
+      .input-area input {
+        flex: 1;
+        padding: 8px;
+        font-family: monospace;
+        border: 1px solid #aaa;
+        border-radius: 4px;
+      }
+
+      .input-area button {
+        padding: 8px 14px;
+        font-family: monospace;
+        cursor: pointer;
+      }
     </style>
   </head>
   <body oncontextmenu="return false;">
     <h1>Useless Clicker</h1>
     <h2>Clicks <span id="clicks">0</span></h2>
     <h2>CPS <span id="CPS">0</span></h2>
-    <h2>Best CPS of <span id="username-span"></span>: <span id="bestCPS">0</span></h2>
-    <button class="button" onclick="clickButton()" aria-label="click button">
-      <img src="./assets/white-circle.png" alt="">
+    <h2>Best CPS of <span id="username-span">Guest</span>: <span id="bestCPS">0</span></h2>
+
+    <button
+      type="button"
+      class="button"
+      onclick="clickButton()"
+      onkeydown="if (event.key === 'Enter' || event.key === ' ') event.preventDefault();"
+      aria-label="click button"
+    >
+      <img src="./assets/white-circle.png" alt="" draggable="false">
     </button>
+
     <div id="username-input">
       <label for="username">Username</label>
-      <input type="text" id="username" name="username" list="saved-usernames" required autocomplete="username" />  
+      <input
+        type="text"
+        id="username"
+        name="username"
+        list="saved-usernames"
+        autocomplete="off"
+      />
       <datalist id="saved-usernames"></datalist>
     </div>
 
-    <button id="openBtn">Open Terminal</button>
+    <button type="button" id="openBtn">Open Terminal</button>
 
-  <!-- Native HTML Dialog -->
-  <dialog id="terminalDialog">
-    <div class="terminal-header">
-      <span>Terminal</span>
-      <button id="closeBtn">X</button>
-    </div>
+    <!-- Native HTML Dialog -->
+    <dialog id="terminalDialog">
+      <div class="terminal-header">
+        <span>Terminal</span>
+        <button type="button" id="closeBtn">X</button>
+      </div>
 
-    <!-- Scrollable Output Container -->
-    <div class="message-box" id="messageBox">
-      <div class="message system">System ready. Type a message below.</div>
-    </div>
+      <!-- Scrollable Output Container -->
+      <div class="message-box" id="messageBox">
+        <div class="message system">System ready. Type a message below.</div>
+      </div>
 
-    <!-- User Input Form -->
-    <form class="input-area" id="terminalForm">
-      <input type="text" id="userInput" placeholder="Enter command or text..." autocomplete="off" required />
-      <button type="submit">Send</button>
-    </form>
-  </dialog>
+      <!-- User Input Form -->
+      <form class="input-area" id="terminalForm">
+        <input type="text" id="userInput" placeholder="Enter command or text..." autocomplete="off" required />
+        <button type="submit">Send</button>
+      </form>
+    </dialog>
 
     <div id="bottom-popup"></div>
-    <script src="main.js"></script> 
+    <script src="main.js"></script>
   </body>
 </html>
