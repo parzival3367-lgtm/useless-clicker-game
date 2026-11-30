@@ -15,9 +15,9 @@ const achievements = {
 
 const SHIFT = 10;
 const CHARSET =
-  "ABCDEFGHIJKLMNOPQRSTUVWXYZ" +
-  "abcdefghijklmnopqrstuvwxyz" +
-  "0123456789" +
+  'ABCDEFGHIJKLMNOPQRSTUVWXYZ' +
+  'abcdefghijklmnopqrstuvwxyz' +
+  '0123456789' +
   "!@#$%^&*()_+-=[]{}|;':\",./<>?`~\\";
 
 const clickCounter = document.getElementById('clicks');
@@ -29,7 +29,6 @@ const datalist = document.getElementById('saved-usernames');
 
 function shiftChar(char, shift) {
   const index = CHARSET.indexOf(char);
-  // Leave characters not in the set (like spaces or newlines) unchanged
   if (index === -1) return char;
   const length = CHARSET.length;
   const shifted = (((index + shift) % length) + length) % length;
@@ -52,7 +51,6 @@ if (rawStats) {
     userStats = JSON.parse(decrypt(rawStats));
   } catch (e) {
     try {
-      // Fallback in case older unencrypted data is still in localStorage
       userStats = JSON.parse(rawStats);
     } catch (err) {
       userStats = {};
@@ -65,8 +63,11 @@ let clicks = 0;
 let cps = 0;
 let bestCps = 0;
 let bestCpsMult = 1;
+
 let popupQueue = [];
 let isShowingPopup = false;
+let popupHideTimer = null;
+let popupNextTimer = null;
 
 function clickButton(amount = 1) {
   clicks += amount;
@@ -107,14 +108,26 @@ function saveUserStats() {
   localStorage.setItem('userStats', encrypt(JSON.stringify(userStats)));
 }
 
+function clearPopupState() {
+  popupQueue = [];
+  isShowingPopup = false;
+  clearTimeout(popupHideTimer);
+  clearTimeout(popupNextTimer);
+
+  const popup = document.getElementById('bottom-popup');
+  if (popup) {
+    popup.classList.remove('show');
+  }
+}
+
 function loadUserStats(name) {
   const targetUser = name || 'Guest';
-
   Object.keys(achievements).forEach((id) => {
     achievements[id].achieved = false;
   });
 
-  if (userStats[targetUser]) {
+  // Fix: Use Object.hasOwn to prevent prototype collisions (e.g., "toString", "constructor")
+  if (Object.hasOwn(userStats, targetUser)) {
     bestCps = userStats[targetUser].bestCps || 0;
     bestCpsMult = userStats[targetUser].bestCpsMult || 1;
     clicks = userStats[targetUser].clicks || 0;
@@ -130,10 +143,11 @@ function loadUserStats(name) {
     clicks = 0;
   }
 
-  // Reset active CPS and clear pending popups when switching users
+  // Reset active CPS and clean up any active/pending popups when switching users
   cps = 0;
   if (cpsDisplay) cpsDisplay.textContent = '0';
-  popupQueue = [];
+  clearPopupState();
+
   if (clickCounter) clickCounter.textContent = clicks;
   updateBestCpsUI();
 }
@@ -170,10 +184,9 @@ function runCpsLoop() {
   const actualSeconds = (now - lastCpsCheck) / 1000;
   lastCpsCheck = now;
 
-  // Normalize CPS to exact elapsed time so timer jitter doesn't skew 25,000 CPS
   const trueCps = actualSeconds > 0 ? Math.round(cps / actualSeconds) : 0;
-
   if (cpsDisplay) cpsDisplay.textContent = trueCps;
+
   if (trueCps > bestCps) {
     bestCps = trueCps;
     bestCpsMult = 1;
@@ -184,66 +197,89 @@ function runCpsLoop() {
   }
 
   checkAchievements(trueCps);
-  saveUserStats(); // Saves once per second instead of 25,000 times per second
+  saveUserStats();
   cps = 0;
 
-  // Self-correcting delay to eliminate cumulative timer drift
+  // Fix: Prevent rapid-fire catch-up loops if the browser throttled background tabs
   expectedNextTick += 1000;
   const drift = now - (expectedNextTick - 1000);
-  const nextDelay = Math.max(0, 1000 - drift);
-  setTimeout(runCpsLoop, nextDelay);
+  if (drift > 1000) {
+    expectedNextTick = now + 1000;
+    setTimeout(runCpsLoop, 1000);
+  } else {
+    const nextDelay = Math.max(0, 1000 - drift);
+    setTimeout(runCpsLoop, nextDelay);
+  }
 }
 
 setTimeout(runCpsLoop, 1000);
 
+// Reset clock cleanly when returning to the tab
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) {
+    lastCpsCheck = performance.now();
+    expectedNextTick = lastCpsCheck + 1000;
+  }
+});
+
 // Ensure progress is saved if the user closes or refreshes the tab mid-second
 window.addEventListener('beforeunload', saveUserStats);
 
+let isSubmittingUsername = false;
+
 function submitUsername() {
-  // Save current user's progress before switching
-  saveUserStats();
+  // Fix: Guard against double-firing when Enter triggers blur -> change
+  if (isSubmittingUsername || !usernameInput) return;
+  isSubmittingUsername = true;
 
-  const inputVal = usernameInput.value.trim();
-  if (!inputVal || inputVal.toLowerCase() === 'guest') {
-    username = '';
-    if (usernameSpan) usernameSpan.textContent = 'Guest';
-    localStorage.removeItem('lastUsername');
-    loadUserStats('Guest');
-    usernameInput.blur();
-    return;
-  }
+  try {
+    saveUserStats();
+    const inputVal = usernameInput.value.trim();
 
-  const existingUser = Object.keys(userStats).find(
-    (name) => name.toLowerCase() === inputVal.toLowerCase()
-  );
-
-  if (existingUser) {
-    username = existingUser;
-  } else {
-    // New user: carry over current Guest clicks/stats if currently playing as Guest
-    const wasGuest = !username;
-    username = inputVal;
-    const currentAchieved = Object.keys(achievements)
-      .filter((id) => achievements[id].achieved)
-      .map(Number);
-
-    userStats[username] = wasGuest
-      ? { bestCps, bestCpsMult, achievedIds: currentAchieved, clicks }
-      : { bestCps: 0, bestCpsMult: 1, achievedIds: [], clicks: 0 };
-
-    if (wasGuest) {
-      delete userStats['Guest'];
+    if (!inputVal || inputVal.toLowerCase() === 'guest') {
+      username = '';
+      if (usernameSpan) usernameSpan.textContent = 'Guest';
+      localStorage.removeItem('lastUsername');
+      loadUserStats('Guest');
+      usernameInput.blur();
+      return;
     }
 
-    localStorage.setItem('userStats', encrypt(JSON.stringify(userStats)));
-    updateDropdown();
-  }
+    const existingUser = Object.keys(userStats).find(
+      (name) => name.toLowerCase() === inputVal.toLowerCase()
+    );
 
-  localStorage.setItem('lastUsername', username);
-  if (usernameSpan) usernameSpan.textContent = username;
-  usernameInput.value = username;
-  loadUserStats(username);
-  usernameInput.blur();
+    if (existingUser) {
+      username = existingUser;
+    } else {
+      // New user: carry over current Guest clicks/stats if currently playing as Guest
+      const wasGuest = !username;
+      username = inputVal;
+      const currentAchieved = Object.keys(achievements)
+        .filter((id) => achievements[id].achieved)
+        .map(Number);
+
+      userStats[username] = wasGuest
+        ? { bestCps, bestCpsMult, achievedIds: currentAchieved, clicks }
+        : { bestCps: 0, bestCpsMult: 1, achievedIds: [], clicks: 0 };
+
+      if (wasGuest) {
+        delete userStats['Guest'];
+      }
+      localStorage.setItem('userStats', encrypt(JSON.stringify(userStats)));
+      updateDropdown();
+    }
+
+    localStorage.setItem('lastUsername', username);
+    if (usernameSpan) usernameSpan.textContent = username;
+    usernameInput.value = username;
+    loadUserStats(username);
+    usernameInput.blur();
+  } finally {
+    setTimeout(() => {
+      isSubmittingUsername = false;
+    }, 0);
+  }
 }
 
 if (usernameInput) {
@@ -268,18 +304,22 @@ function processPopupQueue() {
     isShowingPopup = false;
     return;
   }
+
   isShowingPopup = true;
   const message = popupQueue.shift();
   const popup = document.getElementById('bottom-popup');
+
   if (!popup) {
     isShowingPopup = false;
     return;
   }
+
   popup.textContent = message;
   popup.classList.add('show');
-  setTimeout(() => {
+
+  popupHideTimer = setTimeout(() => {
     popup.classList.remove('show');
-    setTimeout(() => {
+    popupNextTimer = setTimeout(() => {
       processPopupQueue();
     }, 300);
   }, 4000);
@@ -308,53 +348,45 @@ function checkAchievements(currentCps = cps) {
 
 function SAP(ID) {
   const achName = achievements[ID].name;
-  const achText = achievements[ID].text;
-  return `Achieved: ${achName} - ${achText}`;
+const achText = achievements[ID].text;
+return Achieved: ${achName} - ${achText};
 }
-
 renderClicks();
-
-    const dialog = document.getElementById('terminalDialog');
-    const openBtn = document.getElementById('openBtn');
-    const closeBtn = document.getElementById('closeBtn');
-    const form = document.getElementById('terminalForm');
-    const input = document.getElementById('userInput');
-    const messageBox = document.getElementById('messageBox');
-
-    // Open and close controls
-    openBtn.addEventListener('click', () => {
-      dialog.showModal();
-      input.focus();
-    });
-
-    closeBtn.addEventListener('click', () => {
-      dialog.close();
-    });
-
-    // Helper function to add messages to either side
-    function addMessage(text, sender) {
-      const msgDiv = document.createElement('div');
-      msgDiv.classList.add('message', sender); // sender is 'user' or 'system'
-      msgDiv.textContent = text;
-      
-      messageBox.appendChild(msgDiv);
-      
-      // Auto-scroll to the bottom
-      messageBox.scrollTop = messageBox.scrollHeight;
-    }
-
-    // Handle form submission
-    form.addEventListener('submit', (e) => {
-      e.preventDefault();
-      const text = input.value.trim();
-      if (!text) return;
-
-      // 1. Add user message to the right side
-      addMessage(text, 'user');
-      input.value = '';
-
-      // 2. Simulate a response on the left side
-      setTimeout(() => {
-        addMessage(`Echo: ${text}`, 'system');
-      }, 300);
-    });
+// Terminal Dialog Controls (guarded against missing DOM nodes)
+const dialog = document.getElementById('terminalDialog');
+const openBtn = document.getElementById('openBtn');
+const closeBtn = document.getElementById('closeBtn');
+const form = document.getElementById('terminalForm');
+const input = document.getElementById('userInput');
+const messageBox = document.getElementById('messageBox');
+if (dialog && openBtn && input) {
+openBtn.addEventListener('click', () => {
+dialog.showModal();
+input.focus();
+});
+}
+if (dialog && closeBtn) {
+closeBtn.addEventListener('click', () => {
+dialog.close();
+});
+}
+function addMessage(text, sender) {
+if (!messageBox) return;
+const msgDiv = document.createElement('div');
+msgDiv.classList.add('message', sender);
+msgDiv.textContent = text;
+messageBox.appendChild(msgDiv);
+messageBox.scrollTop = messageBox.scrollHeight;
+}
+if (form && input && messageBox) {
+form.addEventListener('submit', (e) => {
+e.preventDefault();
+const text = input.value.trim();
+if (!text) return;
+addMessage(text, 'user');
+input.value = '';
+setTimeout(() => {
+addMessage(Echo: ${text}, 'system');
+}, 300);
+});
+}
