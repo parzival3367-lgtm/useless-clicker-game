@@ -313,3 +313,48 @@ function SAP(ID) {
 }
 
 renderClicks();
+
+    const dialog = document.getElementById('terminalDialog');
+    const openBtn = document.getElementById('openBtn');
+    const closeBtn = document.getElementById('closeBtn');
+    const form = document.getElementById('terminalForm');
+    const input = document.getElementById('userInput');
+    const messageBox = document.getElementById('messageBox');
+
+    // Open and close controls
+    openBtn.addEventListener('click', () => {
+      dialog.showModal();
+      input.focus();
+    });
+
+    closeBtn.addEventListener('click', () => {
+      dialog.close();
+    });
+
+    // Helper function to add messages to either side
+    function addMessage(text, sender) {
+      const msgDiv = document.createElement('div');
+      msgDiv.classList.add('message', sender); // sender is 'user' or 'system'
+      msgDiv.textContent = text;
+      
+      messageBox.appendChild(msgDiv);
+      
+      // Auto-scroll to the bottom
+      messageBox.scrollTop = messageBox.scrollHeight;
+    }
+
+    // Handle form submission
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const text = input.value.trim();
+      if (!text) return;
+
+      // 1. Add user message to the right side
+      addMessage(text, 'user');
+      input.value = '';
+
+      // 2. Simulate a response on the left side
+      setTimeout(() => {
+        addMessage(`Echo: ${text}`, 'system');
+      }, 300);
+    });
