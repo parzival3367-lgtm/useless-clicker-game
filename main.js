@@ -430,7 +430,10 @@ function handleCommand(rawText) {
     if (messageBox) messageBox.innerHTML = '';
     return;
   }
-
+  if (cmd === 'hello'){
+    addMessage('Hello', 'system')
+  }
+  
   addMessage(`Unknown command: "${rawText}". Type /help for a list of commands.`, 'system');
 }
 
