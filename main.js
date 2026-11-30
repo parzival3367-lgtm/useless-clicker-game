@@ -368,20 +368,67 @@ if (dialog && closeBtn) {
 }
 
 function addMessage(text, sender) {
-  if (!messageBox) return;
+  if (!messageBox) return null;
   const msgDiv = document.createElement('div');
   msgDiv.classList.add('message', sender);
   msgDiv.textContent = text;
   messageBox.appendChild(msgDiv);
   messageBox.scrollTop = messageBox.scrollHeight;
+  return msgDiv; // Returned so we can remove the thinking bubble later
+}
+
+const greetings = ['hello', 'hey', 'yo', 'salutations', 'hi', 'what up', 'whats up'];
+let isChatOpen = false;
+
+function handleChat(rawText) {
+  const lowerMsg = rawText.toLowerCase().trim();
+
+  // Allow exiting chat mode back to normal terminal commands
+  if (lowerMsg === '/exit' || lowerMsg === 'exit') {
+    isChatOpen = false;
+    if (input) input.placeholder = 'Enter command...';
+    addMessage('--- Chat closed. Returned to terminal. ---', 'system');
+    return;
+  }
+
+  // Check if the message includes any keyword from your greetings array
+  const hasGreeting = greetings.some((greeting) => lowerMsg.includes(greeting));
+
+  // Create thinking bubble and disable input while waiting
+  const thinkingBubble = addMessage('System is thinking...', 'system');
+  if (input) input.disabled = true;
+
+  // Wait 2 seconds before replying
+  setTimeout(() => {
+    if (thinkingBubble) thinkingBubble.remove();
+
+    const activeUser = username || 'Guest';
+
+    if (hasGreeting) {
+      addMessage(`Hello ${activeUser}!`, 'system');
+    } else {
+      addMessage("I didn't recognize any keywords.", 'system');
+    }
+
+    if (input) {
+      input.disabled = false;
+      input.focus();
+    }
+  }, 2000);
 }
 
 function handleCommand(rawText) {
   const cmd = rawText.toLowerCase().trim();
 
+  // If chat mode is active, route messages to the chat handler
+  if (isChatOpen) {
+    handleChat(rawText);
+    return;
+  }
+
   if (cmd === '/help' || cmd === 'help') {
     addMessage(
-      'Available commands: /stats, /achievements, /reset, /clear',
+      'Available commands: /stats, /achievements, /reset, /clear, /chat',
       'system'
     );
     return;
@@ -430,11 +477,14 @@ function handleCommand(rawText) {
     if (messageBox) messageBox.innerHTML = '';
     return;
   }
-  if (cmd === 'hello'){
-    addMessage('Hello', 'system')
+
+  if (cmd === '/chat' || cmd === 'chat') {
+    isChatOpen = true;
+    if (input) input.placeholder = 'Type a message (or /exit)...';
+    addMessage('--- Chat opened. Type /exit to leave. ---', 'system');
     return;
   }
-  
+
   addMessage(`Unknown command: "${rawText}". Type /help for a list of commands.`, 'system');
 }
 
@@ -453,4 +503,3 @@ if (form && input && messageBox) {
     }, 150);
   });
 }
-
