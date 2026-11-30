@@ -432,6 +432,7 @@ function handleCommand(rawText) {
   }
   if (cmd === 'hello'){
     addMessage('Hello', 'system')
+    return;
   }
   
   addMessage(`Unknown command: "${rawText}". Type /help for a list of commands.`, 'system');
