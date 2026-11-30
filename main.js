@@ -116,7 +116,7 @@ function clearPopupState() {
 
   const popup = document.getElementById('bottom-popup');
   if (popup) {
-    popup.classList.remove('show');
+    popup.classList.remove('show', 'golden', 'hacker');
   }
 }
 
@@ -282,14 +282,24 @@ function submitUsername() {
 if (usernameInput) {
   usernameInput.addEventListener('change', submitUsername);
 }
+// --- Achievements & Popups ---
+function SAP(ID) {
+  const ach = achievements[ID];
+  if (!ach) return '';
+  return `Achieved: ${ach.name} - ${ach.text}`;
+}
 
-// Achievement Popup & Unlock Logic
 function unlockAchievement(id) {
   const ach = achievements[id];
   if (!ach || ach.achieved) return;
 
   ach.achieved = true;
   saveUserStats();
+
+  // Print achievement unlock to the terminal dialog
+  addMessage(SAP(id), 'system');
+
+  // Queue the bottom screen popup
   popupQueue.push(ach);
   processPopupQueue();
 }
@@ -302,6 +312,13 @@ function processPopupQueue() {
 
   isShowingPopup = true;
   const ach = popupQueue.shift();
+
+  // Reset previous tier classes and apply new one if applicable
+  popup.classList.remove('golden', 'hacker');
+  if (ach.type) {
+    popup.classList.add(ach.type.toLowerCase());
+  }
+
   popup.textContent = `${ach.name}: ${ach.text}`;
   popup.classList.add('show');
 
@@ -327,15 +344,9 @@ function checkAchievements(currentCps = cps) {
   if (clicks >= 100000) unlockAchievement(10);
 }
 
-function SAP(ID) {
-  const achName = achievements[ID].name;
-  const achText = achievements[ID].text;
-  return `Achieved: ${achName} - ${achText}`;
-}
-
 renderClicks();
 
-// Terminal Dialog Controls (guarded against missing DOM nodes)
+// --- Terminal Dialog Controls & Commands ---
 const dialog = document.getElementById('terminalDialog');
 const openBtn = document.getElementById('openBtn');
 const closeBtn = document.getElementById('closeBtn');
@@ -365,12 +376,77 @@ function addMessage(text, sender) {
   messageBox.scrollTop = messageBox.scrollHeight;
 }
 
+function handleCommand(rawText) {
+  const cmd = rawText.toLowerCase().trim();
+
+  if (cmd === '/help' || cmd === 'help') {
+    addMessage(
+      'Available commands: /stats, /achievements, /reset, /clear',
+      'system'
+    );
+    return;
+  }
+
+  if (cmd === '/stats' || cmd === 'stats') {
+    const activeUser = username || 'Guest';
+    const unlockedCount = Object.values(achievements).filter((a) => a.achieved).length;
+    const totalCount = Object.keys(achievements).length;
+    addMessage(
+      `User: ${activeUser} | Clicks: ${clicks} | Best CPS: ${bestCps} (x${bestCpsMult}) | Achievements: ${unlockedCount}/${totalCount}`,
+      'system'
+    );
+    return;
+  }
+
+  if (cmd === '/achievements' || cmd === 'achievements') {
+    const unlockedIds = Object.keys(achievements).filter(
+      (id) => achievements[id].achieved
+    );
+    if (unlockedIds.length === 0) {
+      addMessage('No achievements unlocked yet.', 'system');
+    } else {
+      unlockedIds.forEach((id) => addMessage(SAP(id), 'system'));
+    }
+    return;
+  }
+
+  if (cmd === '/reset' || cmd === 'reset') {
+    clicks = 0;
+    cps = 0;
+    bestCps = 0;
+    bestCpsMult = 1;
+    Object.keys(achievements).forEach((id) => {
+      achievements[id].achieved = false;
+    });
+    if (cpsDisplay) cpsDisplay.textContent = '0';
+    updateBestCpsUI();
+    clearPopupState();
+    saveUserStats();
+    addMessage('Progress and achievements have been reset.', 'system');
+    return;
+  }
+
+  if (cmd === '/clear' || cmd === 'clear') {
+    if (messageBox) messageBox.innerHTML = '';
+    return;
+  }
+
+  addMessage(`Unknown command: "${rawText}". Type /help for a list of commands.`, 'system');
+}
+
 if (form && input && messageBox) {
+  // Welcome message on load
+  addMessage('Terminal ready. Type /help for commands.', 'system');
+
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     const text = input.value.trim();
     if (!text) return;
     addMessage(text, 'user');
     input.value = '';
+    setTimeout(() => {
+      handleCommand(text);
+    }, 150);
   });
 }
+
