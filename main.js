@@ -348,45 +348,45 @@ function checkAchievements(currentCps = cps) {
 
 function SAP(ID) {
   const achName = achievements[ID].name;
-const achText = achievements[ID].text;
-return Achieved: ${achName} - ${achText};
+  const achText = achievements[ID].text;
+  return `Achieved: ${achName} - ${achText}`;
 }
-renderClicks();
-// Terminal Dialog Controls (guarded against missing DOM nodes)
-const dialog = document.getElementById('terminalDialog');
-const openBtn = document.getElementById('openBtn');
-const closeBtn = document.getElementById('closeBtn');
-const form = document.getElementById('terminalForm');
-const input = document.getElementById('userInput');
-const messageBox = document.getElementById('messageBox');
-if (dialog && openBtn && input) {
-openBtn.addEventListener('click', () => {
-dialog.showModal();
-input.focus();
+  renderClicks();
+  // Terminal Dialog Controls (guarded against missing DOM nodes)
+  const dialog = document.getElementById('terminalDialog');
+  const openBtn = document.getElementById('openBtn');
+  const closeBtn = document.getElementById('closeBtn');
+  const form = document.getElementById('terminalForm');
+  const input = document.getElementById('userInput');
+  const messageBox = document.getElementById('messageBox');
+  if (dialog && openBtn && input) {
+  openBtn.addEventListener('click', () => {
+  dialog.showModal();
+  input.focus();
 });
 }
-if (dialog && closeBtn) {
-closeBtn.addEventListener('click', () => {
-dialog.close();
+  if (dialog && closeBtn) {
+  closeBtn.addEventListener('click', () => {
+  dialog.close();
 });
 }
-function addMessage(text, sender) {
-if (!messageBox) return;
-const msgDiv = document.createElement('div');
-msgDiv.classList.add('message', sender);
-msgDiv.textContent = text;
-messageBox.appendChild(msgDiv);
-messageBox.scrollTop = messageBox.scrollHeight;
+  function addMessage(text, sender) {
+  if (!messageBox) return;
+  const msgDiv = document.createElement('div');
+  msgDiv.classList.add('message', sender);
+  msgDiv.textContent = text;
+  messageBox.appendChild(msgDiv);
+  messageBox.scrollTop = messageBox.scrollHeight;
 }
-if (form && input && messageBox) {
-form.addEventListener('submit', (e) => {
-e.preventDefault();
-const text = input.value.trim();
-if (!text) return;
-addMessage(text, 'user');
-input.value = '';
-setTimeout(() => {
-addMessage(Echo: ${text}, 'system');
+  if (form && input && messageBox) {
+  form.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const text = input.value.trim();
+  if (!text) return;
+  addMessage(text, 'user');
+  input.value = '';
+  setTimeout(() => {
+  addMessage(Echo: ${text}, 'system');
 }, 300);
 });
 }
