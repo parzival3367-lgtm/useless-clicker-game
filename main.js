@@ -6,7 +6,7 @@ const achievements = {
   4: { name: 'Click Mania', text: 'Click 1000 times, Wow!', achieved: false },
   5: { name: 'Speed Demon', text: 'Reach 15 CPS for some reason', achieved: false },
   6: { name: 'Speed God', text: 'How did you even reach 20 CPS', achieved: false, type: 'Golden' },
-  7: { name: 'Speed Hacker', text: 'You hacked to get 200+ CPS', achieved: false, type: 'Hacker' },
+  7: { name: 'Hacker', text: 'You hacked. I am VERY dissapointed with you.', achieved: false, type: 'Hacker' },
   8: { name: 'Click Dedication', text: 'You really clicked 10000 times? Why?', achieved: false },
   9: { name: 'TOO FAR', text: `You didn't have to do this. Stop. . .`, achieved: false },
   10: { name: 'Unemployed', text: `I thought you were insane, but you're actually just unemployed`, achieved: false, type: 'Golden' },
@@ -20,6 +20,7 @@ const CHARSET =
   '0123456789' +
   "!@#$%^&*()_+-=[]{}|;':\",./<>?`~\\";
 
+let hacker = false;
 const clickCounter = document.getElementById('clicks');
 const cpsDisplay = document.getElementById('CPS');
 const bestCpsDisplay = document.getElementById('bestCPS');
@@ -72,6 +73,10 @@ let popupNextTimer = null;
 function clickButton(amount = 1) {
   clicks += amount;
   cps += amount;
+  if (amount > 1){
+    unlockAchievement(7);
+    hackMsg();
+  }
 }
 
 // Smoothly updates the on-screen counter at your monitor's refresh rate
@@ -462,6 +467,8 @@ function handleCommand(rawText) {
     cps = 0;
     bestCps = 0;
     bestCpsMult = 1;
+    hacker = false;
+    
     Object.keys(achievements).forEach((id) => {
       achievements[id].achieved = false;
     });
@@ -504,3 +511,19 @@ if (form && input && messageBox) {
   });
 }
 // Do yo like the chat feature??
+
+let animationId;
+
+function hackMsg() {
+  addMessage('Nice try, Hacker.', 'System');
+  if (hacker = true){
+  animationId = requestAnimationFrame(hackMsg);} else {
+  stopHackMsg
+  }
+}
+
+animationId = requestAnimationFrame(hackMsg);
+
+function stopHackMsg() {
+  cancelAnimationFrame(animationId);
+}
