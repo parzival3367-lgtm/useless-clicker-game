@@ -20,7 +20,7 @@ const CHARSET =
   '0123456789' +
   "!@#$%^&*()_+-=[]{}|;':\",./<>?`~\\";
 
-let hacker = false;
+
 const clickCounter = document.getElementById('clicks');
 const cpsDisplay = document.getElementById('CPS');
 const bestCpsDisplay = document.getElementById('bestCPS');
@@ -514,16 +514,22 @@ if (form && input && messageBox) {
 
 let animationId;
 
+let animationId;
+let hacker = true;
+
 function hackMsg() {
   addMessage('Nice try, Hacker.', 'System');
-  if (hacker = true){
-  animationId = requestAnimationFrame(hackMsg);} else {
-  stopHackMsg
+  
+  if (hacker === true) { 
+    animationId = requestAnimationFrame(hackMsg);
+  } else {
+    stopHackMsg(); 
   }
 }
-
-animationId = requestAnimationFrame(hackMsg);
 
 function stopHackMsg() {
   cancelAnimationFrame(animationId);
 }
+
+
+animationId = requestAnimationFrame(hackMsg);
