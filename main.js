@@ -513,7 +513,7 @@ if (form && input && messageBox) {
 // Do yo like the chat feature??
 
 let animationId;
-let hacker = true;
+let hacker = false;
 
 function hackMsg() {
   addMessage('Nice try, Hacker.', 'System');
