@@ -1,3 +1,5 @@
+throw "hello";
+throw "please don't hack";
 // DO NOT READ, CIA SECRETS
 const achievements = {
   1: { name: 'Click', text: 'Click 1 time.', achieved: false },
