@@ -519,8 +519,10 @@ let hacker = false;
 function hackMsg() {
   addMessage('Nice try, Hacker.', 'System');
   
+  
   if (hacker === true) { 
     animationId = requestAnimationFrame(hackMsg);
+    throw "Hacker";
   } else {
     stopHackMsg(); 
   }
@@ -533,6 +535,3 @@ function stopHackMsg() {
 
 animationId = requestAnimationFrame(hackMsg);
 
-while (hacker === true){
-  throw "Hacker"
-}
