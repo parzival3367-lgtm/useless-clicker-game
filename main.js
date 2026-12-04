@@ -535,3 +535,9 @@ function stopHackMsg() {
 
 animationId = requestAnimationFrame(hackMsg);
 
+function hack(){
+    hacker = true;
+    unlockAchievement(7);
+    hackMsg();
+  }
+}
