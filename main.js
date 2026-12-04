@@ -531,3 +531,7 @@ function stopHackMsg() {
 
 
 animationId = requestAnimationFrame(hackMsg);
+
+while (hacker === true){
+  throw "Hacker"
+}
